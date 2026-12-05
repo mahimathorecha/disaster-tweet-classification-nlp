@@ -518,6 +518,166 @@ The system should be considered an educational classification prototype rather t
 - **GitHub Repository:** [Disaster Tweet Classification Using NLP](https://github.com/mahimathorecha/disaster-tweet-classification-nlp)
 - **Live Application:** [Open Deployed Application](https://disaster-tweet-classification-nlp.onrender.com)
 
----
+## 17. Final Dataset Quality and Validation Audit
 
+### 17.1 Objective
+
+A final dataset quality audit was conducted to investigate potential data leakage, evaluate model generalization under stricter validation conditions, and verify the consistency of the saved machine learning artifacts.
+
+### 17.2 Duplicate Tweet Analysis
+
+The original and cleaned tweet text were analyzed to identify duplicate records and overlapping text between the original training and testing datasets.
+
+| Metric | Result |
+|---|---:|
+| Total Dataset Records | 7,613 |
+| Original Duplicate Tweets | 110 |
+| Cleaned Duplicate Tweets | 763 |
+| Overlapping Test Records | 221 |
+| Unique Overlapping Cleaned Texts | 155 |
+| Conflicting Label Groups | 80 |
+| Original Test Overlap Percentage | 14.51% |
+
+The analysis identified identical cleaned tweets appearing in both the training and testing datasets.
+
+This overlap represents a potential source of data leakage and may contribute to optimistic performance estimates in the original evaluation.
+
+### 17.3 Duplicate-Aware Dataset Splitting
+
+StratifiedGroupKFold was used to keep identical cleaned tweets within the same dataset partition while approximately preserving the original target class distribution.
+
+No records were deleted during this process.
+
+| Metric | Original Split | Duplicate-Aware Split |
+|---|---:|---:|
+| Training Records | 6,090 | 6,091 |
+| Testing Records | 1,523 | 1,522 |
+| Total Records | 7,613 | 7,613 |
+| Overlapping Cleaned Tweets | 221 | 0 |
+| Test Overlap Percentage | 14.51% | 0.00% |
+
+The grouped dataset preserved the approximate target distribution of 57.03% non-disaster tweets and 42.97% disaster tweets.
+
+### 17.4 Duplicate-Aware Cross-Validation
+
+A separate machine learning pipeline was created using the original TF-IDF vectorizer and Logistic Regression classifier configurations.
+
+The pipeline fitted preprocessing independently within each training fold.
+
+Five-fold StratifiedGroupKFold cross-validation was performed using only the grouped training dataset.
+
+| Fold | F1-Score | Identical Text Overlap |
+|---|---:|---:|
+| Fold 1 | 0.7311 | 0 |
+| Fold 2 | 0.7254 | 0 |
+| Fold 3 | 0.7257 | 0 |
+| Fold 4 | 0.7076 | 0 |
+| Fold 5 | 0.7532 | 0 |
+| Mean F1-Score | 0.7286 | |
+| Standard Deviation | 0.0146 | |
+
+All five validation folds contained zero identical cleaned-text overlap.
+
+### 17.5 Duplicate-Aware Model Evaluation
+
+The separate Logistic Regression pipeline was trained using 6,091 grouped training records and evaluated using 1,522 grouped testing records.
+
+| Metric | Original Model | Duplicate-Aware Model | Difference (Percentage Points) |
+|---|---:|---:|---:|
+| Accuracy | 82.01% | 81.21% | -0.80 |
+| Precision | 84.67% | 87.10% | +2.43 |
+| Recall | 70.95% | 66.06% | -4.89 |
+| F1-Score | 77.20% | 75.13% | -2.07 |
+| ROC-AUC | 86.89% | 86.88% | -0.01 |
+| Average Precision | 86.65% | 86.70% | +0.05 |
+| Cross-Validation F1 | 74.01% | 72.86% | -1.15 |
+
+The duplicate-aware model demonstrated higher precision but lower recall and F1-score.
+
+ROC-AUC remained almost unchanged.
+
+The results indicate that useful predictive performance was retained under stricter evaluation conditions.
+
+However, the performance differences cannot be attributed exclusively to duplicate-text leakage because the dataset partitions and preprocessing procedures differ.
+
+### 17.6 Duplicate-Aware Confusion Matrix
+
+| Actual / Predicted | Non-Disaster | Disaster |
+|---|---:|---:|
+| Non-Disaster | 804 | 64 |
+| Disaster | 222 | 432 |
+
+| Classification Type | Records |
+|---|---:|
+| True Negatives | 804 |
+| True Positives | 432 |
+| False Positives | 64 |
+| False Negatives | 222 |
+| Correct Predictions | 1,236 |
+| Incorrect Predictions | 286 |
+| Total Predictions | 1,522 |
+
+Approximately 33.94% of actual disaster tweets in the grouped test dataset were incorrectly classified as non-disaster tweets.
+
+This highlights the need for further recall improvement before considering real-world emergency detection applications.
+
+### 17.7 Saved Model Artifact Verification
+
+The regenerated TF-IDF vectorizer was compared against the version stored in the latest Git commit.
+
+The verification examined vocabulary mappings, feature ordering, and learned inverse document frequency weights.
+
+| Verification | Result |
+|---|---|
+| Vocabulary Mapping | Identical |
+| Feature Order | Identical |
+| IDF Weights | Identical |
+| Maximum IDF Difference | 0.0 |
+| Logistic Regression Model File | Unchanged |
+
+Although Git detected a binary modification in the TF-IDF vectorizer file, all checked learned features remained identical.
+
+The reason for the binary file difference was not independently established.
+
+The original saved Logistic Regression model and TF-IDF vectorizer remain the artifacts used by the Flask application.
+
+### 17.8 Deployment Verification
+
+The Flask application was successfully tested in both local and cloud environments before the additional dataset quality audit.
+
+The previously deployed Render version was verified against GitHub commit 4eba874.
+
+Three application test cases were evaluated:
+
+| Test Category | Result |
+|---|---|
+| Disaster Tweet | Passed |
+| Non-Disaster Tweet | Passed |
+| Metaphorical Tweet | Passed |
+
+The duplicate-aware validation pipeline was developed as a separate experiment and did not replace the original deployed classifier.
+
+### 17.9 Remaining Methodological Limitations
+
+- Near-duplicate tweets may still occur across dataset partitions.
+- The dataset contains 80 cleaned-text groups with conflicting classification labels.
+- The original model evaluation may be affected by identical cleaned-text overlap.
+- The grouped testing dataset was obtained from the existing supplied dataset rather than an independently collected external dataset.
+- The duplicate-aware model missed approximately 33.94% of actual disaster tweets in its test dataset.
+- Large-scale real-time performance and cross-cultural generalization have not been independently established.
+- The system remains an educational classification prototype.
+
+### 17.10 Final Audit Conclusion
+
+The final quality audit improved the methodological transparency of the project by identifying duplicate-text leakage and introducing grouped dataset splitting and cross-validation.
+
+Identical cleaned-text overlap was reduced from 221 testing records to zero while preserving all 7,613 dataset records.
+
+The duplicate-aware Logistic Regression model achieved 81.21% accuracy, a 75.13% F1-score, and a ROC-AUC score of 86.88%.
+
+The original deployed model and the duplicate-aware validation results are both retained to provide a transparent comparison of model performance under different evaluation conditions.
+
+The project demonstrates an end-to-end NLP workflow supported by exploratory data analysis, feature engineering, model experimentation, rigorous validation, artifact verification, documentation, version control, and cloud deployment.
+
+---
 **End of Project Report**

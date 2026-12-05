@@ -332,6 +332,84 @@ P7/
 |-- README.md
 ```
 
+## Duplicate-Aware Validation
+
+A final dataset quality audit was performed to investigate potential data leakage caused by identical cleaned tweets appearing in both training and testing datasets.
+
+### Duplicate Analysis
+
+| Metric | Result |
+|---|---:|
+| Total Dataset Records | 7,613 |
+| Original Duplicate Tweets | 110 |
+| Cleaned Duplicate Tweets | 763 |
+| Overlapping Test Records | 221 |
+| Unique Overlapping Cleaned Texts | 155 |
+| Conflicting Label Groups | 80 |
+| Original Test Overlap | 14.51% |
+
+### Duplicate-Aware Splitting
+
+StratifiedGroupKFold was used to keep identical cleaned tweets together during dataset splitting and cross-validation.
+
+| Metric | Original Split | Duplicate-Aware Split |
+|---|---:|---:|
+| Training Records | 6,090 | 6,091 |
+| Testing Records | 1,523 | 1,522 |
+| Total Records | 7,613 | 7,613 |
+| Overlapping Test Records | 221 | 0 |
+
+All dataset records were preserved, and identical cleaned-text overlap was eliminated.
+
+### Duplicate-Aware Cross-Validation
+
+The TF-IDF vectorizer and Logistic Regression classifier were combined into a pipeline to ensure that preprocessing was fitted independently within each training fold.
+
+| Metric | Result |
+|---|---:|
+| Number of Folds | 5 |
+| Mean F1-Score | 0.7286 |
+| Standard Deviation | 0.0146 |
+| Identical Text Overlap Across Folds | 0 |
+
+### Model Performance Comparison
+
+| Metric | Original Model | Duplicate-Aware Model |
+|---|---:|---:|
+| Accuracy | 82.01% | 81.21% |
+| Precision | 84.67% | 87.10% |
+| Recall | 70.95% | 66.06% |
+| F1-Score | 77.20% | 75.13% |
+| ROC-AUC | 86.89% | 86.88% |
+| Average Precision | 86.65% | 86.70% |
+| Cross-Validation F1 | 74.01% | 72.86% |
+
+### Findings
+
+The duplicate-aware model retained useful predictive performance under stricter evaluation conditions, achieving higher precision but lower recall and F1-score.
+
+ROC-AUC remained almost unchanged.
+
+Performance differences cannot be attributed exclusively to duplicate-text leakage because the dataset partitions and preprocessing procedures differ.
+
+Near-duplicate tweets and conflicting labels remain potential limitations.
+
+The original saved Logistic Regression model remains deployed in the Flask application. The duplicate-aware model was developed as a separate validation experiment.
+
+### Saved Model Artifact Verification
+
+The regenerated TF-IDF vectorizer was compared against the latest committed version.
+
+| Verification | Result |
+|---|---|
+| Vocabulary Mapping | Identical |
+| Feature Order | Identical |
+| IDF Weights | Identical |
+| Maximum IDF Difference | 0.0 |
+| Logistic Regression Model File | Unchanged |
+
+The checked learned vectorizer features remained identical. Local and cloud application prediction tests were also completed successfully before the additional audit.
+
 ## Model Limitations
 
 - Limited understanding of semantic context.
