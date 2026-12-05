@@ -7,3 +7,4 @@ joblib
 Flask
 openpyxl
 gunicorn
+textblob==0.20.1
